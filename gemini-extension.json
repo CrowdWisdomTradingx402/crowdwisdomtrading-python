@@ -1,0 +1,11 @@
+{
+  "name": "crowdwisdomtrading",
+  "version": "1.1.0",
+  "description": "Crowd sentiment (-100 to +100) for stocks, ETFs, crypto and commodities from thousands of traders, plus the most discussed tickers. Read-only, no sign-in.",
+  "contextFileName": "GEMINI.md",
+  "mcpServers": {
+    "crowdwisdomtrading": {
+      "httpUrl": "https://api.crowdwisdomtrading.com/mcp"
+    }
+  }
+}
