@@ -6,6 +6,7 @@
   crowdwisdomtrading weekly NVDA                  (free: weekly crowd score)
   crowdwisdomtrading consensus NVDA [--as-of 2026-11-04] [--cycle daily]
   crowdwisdomtrading latest NVDA
+  crowdwisdomtrading today                        (every prediction of the newest day, $10.00 with a wallet)
   crowdwisdomtrading crowdmap NVDA
   crowdwisdomtrading history NVDA --from 2026-10-01 --to 2026-10-31
 Pays with X402_WALLET_PRIVATE_KEY or uses CWT_API_KEY; --base overrides the API host.

@@ -12,6 +12,15 @@ import requests
 BASE_MAINNET = "eip155:8453"
 BASE_SEPOLIA = "eip155:84532"
 
+# The x402 client refuses any single payment over $1. One of our calls costs more: the whole day of predictions
+# ($10.00). Only that address on our own API gets a higher limit; every other call keeps the $1 limit.
+OWN_API = "https://api.crowdwisdomtrading.com"
+HIGHER_LIMITS = {"/x402/setups/today": "$10"}
+MAYBE_PAID = (
+    "the connection broke after the payment was sent, so you may have been charged. "
+    "Check your wallet before you try again"
+)
+
 
 class PaymentFailed(requests.RequestException):
     """The x402 payment could not be made (no funds, facilitator down, wrong network)."""
@@ -39,22 +48,33 @@ def payment_session(
     except ImportError as exc:  # pragma: no cover - exercised only without the extra
         raise ImportError("x402 payments need: pip install 'crowdwisdomtrading[x402]'") from exc
 
-    client = x402ClientSync()
-    client.register(network, ExactEvmScheme(EthAccountSigner(Account.from_key(wallet_key))))
+    def new_client(limit: str | None = None) -> Any:
+        client = x402ClientSync()
+        client.register(network, ExactEvmScheme(EthAccountSigner(Account.from_key(wallet_key))))
+        if limit and hasattr(client, "set_spend_controls"):  # older x402 versions have no limit at all
+            client.set_spend_controls({"max_amount_per_payment": limit})
+        return client
 
     class _Adapter(x402HTTPAdapter):
         def send(self, request: Any, **kwargs: Any) -> Any:  # type: ignore[override]
             try:
                 return super().send(request, **kwargs)
             except PaymentError as exc:
+                # x402 wraps a network error only after it has signed: the server may already have taken the money.
+                if isinstance(exc.__cause__, requests.RequestException):
+                    raise PaymentFailed(f"{MAYBE_PAID} ({type(exc.__cause__).__name__})") from None
                 raise PaymentFailed(_scrub(str(exc), wallet_key)) from None
             except Exception as exc:
                 raise PaymentFailed(f"{type(exc).__name__}: {_scrub(str(exc), wallet_key)}") from None
 
     session = requests.Session()
-    adapter = _Adapter(client)
+    adapter = _Adapter(new_client())
     if base_url:
-        session.mount(base_url.rstrip("/"), adapter)
+        base = base_url.rstrip("/")
+        session.mount(base, adapter)
+        if base == OWN_API:
+            for path, limit in HIGHER_LIMITS.items():  # requests uses the longest matching address
+                session.mount(base + path, _Adapter(new_client(limit)))
     else:
         session.mount("https://", adapter)
         session.mount("http://", adapter)
