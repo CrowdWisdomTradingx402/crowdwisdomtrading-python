@@ -70,6 +70,7 @@ c.last_receipt                 # {"transaction": "0x...", "network": "eip155:845
 
 Monthly plan customers use their key instead (`CWT_API_KEY=cwt_live_...`); a key always wins over a wallet.
 Fund the wallet with small amounts: the package pays only the quoted price.
+Payment limit: $1 per call. Only `setups_today()` on our own API may cost more, up to its listed price of $10.
 
 ## More
 
